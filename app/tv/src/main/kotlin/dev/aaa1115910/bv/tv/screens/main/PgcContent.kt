@@ -85,9 +85,16 @@ fun PgcContent(
         }
     }
 
-    //启动时刷新数据
-    LaunchedEffect(Unit) {
-
+    // 按需懒加载当前选中的频道，避免进入 PGC 时并发请求全部频道
+    LaunchedEffect(selectedTab) {
+        when (selectedTab) {
+            PgcTopNavItem.Anime -> pgcAnimeViewModel.ensureLoaded()
+            PgcTopNavItem.GuoChuang -> pgcGuoChuangViewModel.ensureLoaded()
+            PgcTopNavItem.Movie -> pgcMovieViewModel.ensureLoaded()
+            PgcTopNavItem.Documentary -> pgcDocumentaryViewModel.ensureLoaded()
+            PgcTopNavItem.Tv -> pgcTvViewModel.ensureLoaded()
+            PgcTopNavItem.Variety -> pgcVarietyViewModel.ensureLoaded()
+        }
     }
 
     BackHandler(focusOnContent) {

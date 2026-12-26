@@ -21,9 +21,14 @@ import dev.aaa1115910.biliapi.http.BiliHttpApi
 import org.koin.core.annotation.Single
 
 @Single
-class PgcRepository {
+class PgcRepository(
+    private val authRepository: AuthRepository
+) {
     suspend fun getCarousel(pgcType: PgcType): CarouselData {
-        val initialStateData = BiliHttpApi.getPgcWebInitialStateData(pgcType)
+        val initialStateData = BiliHttpApi.getPgcWebInitialStateData(
+            pgcType = pgcType,
+            buvid3 = authRepository.buvid3
+        )
         val carouselData = CarouselData.fromPgcWebInitialStateData(initialStateData)
         return carouselData
     }

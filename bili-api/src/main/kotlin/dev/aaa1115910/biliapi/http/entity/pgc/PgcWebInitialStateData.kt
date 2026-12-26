@@ -27,15 +27,15 @@ data class PgcWebInitialStateData(
     ) {
         @Serializable
         data class Banner(
-            val title: String,
-            val spmid: String,
-            val size: Int,
-            val style: String,
-            val headers: JsonArray,
-            val items: List<BannerItem>,
-            val wids: JsonArray,
+            val title: String = "",
+            val spmid: String = "",
+            val size: Int = 0,
+            val style: String = "",
+            val headers: JsonArray? = null,
+            val items: List<BannerItem> = emptyList(),
+            val wids: JsonArray? = null,
             @SerialName("module_id")
-            val moduleId: Int
+            val moduleId: Int = 0
         ) {
             @Serializable
             data class BannerItem(
@@ -63,7 +63,7 @@ data class PgcWebInitialStateData(
                 @SerialName("play_title")
                 val playTitle: String? = null,
                 @SerialName("rank_id")
-                val rankId: Int,
+                val rankId: Int = 0,
                 @SerialName("user_status")
                 val userStatus: UserStatus? = null,
                 @SerialName("date_ts")
@@ -74,9 +74,9 @@ data class PgcWebInitialStateData(
                 val isToday: Int? = null,
                 @SerialName("is_latest")
                 val isLatest: Int? = null,
-                val id: String,
+                val id: String = "",
                 @SerialName("showReportData")
-                val showReportData: ShowReportData,
+                val showReportData: ShowReportData? = null,
                 // 当前获取到的 json 中未包含 webpcover 和 webpbigcover
                 //@SerialName("webpcover")
                 //val webpCover: String,
