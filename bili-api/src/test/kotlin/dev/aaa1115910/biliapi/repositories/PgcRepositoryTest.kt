@@ -19,7 +19,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 
 class PgcRepositoryTest {
-    private val pgcRepository: PgcRepository = PgcRepository()
+    private val pgcRepository: PgcRepository = PgcRepository(AuthRepository())
 
     @Test
     fun `get pgc carousel data`() {

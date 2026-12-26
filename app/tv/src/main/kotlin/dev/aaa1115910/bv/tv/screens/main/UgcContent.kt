@@ -167,9 +167,41 @@ fun UgcContent(
     var selectedTab by remember { mutableStateOf(UgcTopNavItem.Douga) }
     var focusOnContent by remember { mutableStateOf(false) }
 
-    //启动时刷新数据
-    LaunchedEffect(Unit) {
-
+    // 按需懒加载当前选中的分区，避免进入 UGC 时并发初始化 31 个分区触发 412 风控
+    LaunchedEffect(selectedTab) {
+        when (selectedTab) {
+            UgcTopNavItem.Douga -> ugcDougaViewModel.ensureLoaded()
+            UgcTopNavItem.Game -> ugcGameViewModel.ensureLoaded()
+            UgcTopNavItem.Kichiku -> ugcKichikuViewModel.ensureLoaded()
+            UgcTopNavItem.Music -> ugcMusicViewModel.ensureLoaded()
+            UgcTopNavItem.Dance -> ugcDanceViewModel.ensureLoaded()
+            UgcTopNavItem.Cinephile -> ugcCinephileViewModel.ensureLoaded()
+            UgcTopNavItem.Ent -> ugcEntViewModel.ensureLoaded()
+            UgcTopNavItem.Knowledge -> ugcKnowledgeViewModel.ensureLoaded()
+            UgcTopNavItem.Tech -> ugcTechViewModel.ensureLoaded()
+            UgcTopNavItem.Information -> ugcInformationViewModel.ensureLoaded()
+            UgcTopNavItem.Food -> ugcFoodViewModel.ensureLoaded()
+            UgcTopNavItem.ShortPlay -> ugcShortplayViewModel.ensureLoaded()
+            UgcTopNavItem.Car -> ugcCarViewModel.ensureLoaded()
+            UgcTopNavItem.Fashion -> ugcFashionViewModel.ensureLoaded()
+            UgcTopNavItem.Sports -> ugcSportsViewModel.ensureLoaded()
+            UgcTopNavItem.Animal -> ugcAnimalViewModel.ensureLoaded()
+            UgcTopNavItem.Vlog -> ugcVlogViewModel.ensureLoaded()
+            UgcTopNavItem.Painting -> ugcPaintingViewModel.ensureLoaded()
+            UgcTopNavItem.Ai -> ugcAiViewModel.ensureLoaded()
+            UgcTopNavItem.Home -> ugcHomeViewModel.ensureLoaded()
+            UgcTopNavItem.Outdoors -> ugcOutdoorsViewModel.ensureLoaded()
+            UgcTopNavItem.Gym -> ugcGymViewModel.ensureLoaded()
+            UgcTopNavItem.Handmake -> ugcHandmakeViewModel.ensureLoaded()
+            UgcTopNavItem.Travel -> ugcTravelViewModel.ensureLoaded()
+            UgcTopNavItem.Rural -> ugcRuralViewModel.ensureLoaded()
+            UgcTopNavItem.Parenting -> ugcParentingViewModel.ensureLoaded()
+            UgcTopNavItem.Health -> ugcHealthViewModel.ensureLoaded()
+            UgcTopNavItem.Emotion -> ugcEmotionViewModel.ensureLoaded()
+            UgcTopNavItem.LifeJoy -> ugcLifeJoyViewModel.ensureLoaded()
+            UgcTopNavItem.LifeExperience -> ugcLifeExperienceViewModel.ensureLoaded()
+            UgcTopNavItem.Mysticism -> ugcMysticismViewModel.ensureLoaded()
+        }
     }
 
     BackHandler(focusOnContent) {

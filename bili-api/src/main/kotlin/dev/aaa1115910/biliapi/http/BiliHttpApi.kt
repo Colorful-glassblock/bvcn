@@ -1271,9 +1271,17 @@ object BiliHttpApi {
     }.body()
 
     /** 获取番剧首页数据 */
-    suspend fun getPgcWebInitialStateData(pgcType: PgcType): PgcWebInitialStateData {
+    suspend fun getPgcWebInitialStateData(
+        pgcType: PgcType,
+        buvid3: String? = null
+    ): PgcWebInitialStateData {
         val path = pgcType.name.lowercase()
-        val htmlDocuments = client.get("https://www.bilibili.com/$path").body<Document>()
+        val htmlDocuments = client.get("https://www.bilibili.com/$path/") {
+            header("Referer", "https://www.bilibili.com/")
+            buvid3?.takeIf { it.isNotBlank() }?.let {
+                header("Cookie", "buvid3=$it;")
+            }
+        }.body<Document>()
 
         val dataScriptTagContent = htmlDocuments.body().select("script").find {
             it.html().contains("__INITIAL_STATE__")
@@ -1848,14 +1856,23 @@ object BiliHttpApi {
         fromRegion: Int,
         device: String = "web",
         plat: Int = 30,
-        sessData: String? = null
+        sessData: String? = null,
+        buvid3: String? = null
     ): BiliResponse<RegionFeedRcmd> = client.get("/x/web-interface/region/feed/rcmd") {
         parameter("display_id", displayId)
         parameter("request_cnt", requestCnt)
         parameter("from_region", fromRegion)
         parameter("device", device)
         parameter("plat", plat)
-        sessData?.let { header("Cookie", "SESSDATA=$it;") }
+        header("Referer", "https://www.bilibili.com/")
+        header("Origin", "https://www.bilibili.com")
+        val cookies = buildList {
+            buvid3?.takeIf { it.isNotBlank() }?.let { add("buvid3=$it") }
+            sessData?.takeIf { it.isNotBlank() }?.let { add("SESSDATA=$it") }
+        }
+        if (cookies.isNotEmpty()) {
+            header("Cookie", cookies.joinToString("; ") + ";")
+        }
     }.body()
 }
 

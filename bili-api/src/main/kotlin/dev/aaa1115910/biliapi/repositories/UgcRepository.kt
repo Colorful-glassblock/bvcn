@@ -46,7 +46,8 @@ class UgcRepository(
         val responseData = BiliHttpApi.getRegionFeedRcmd(
             displayId = page.nextPage,
             fromRegion = ugcType.tid,
-            sessData = authRepository.sessionData
+            sessData = authRepository.sessionData,
+            buvid3 = authRepository.buvid3
         ).getResponseData()
         val ugcFeedData = UgcFeedData.fromRegionFeedRcmd(responseData)
         ugcFeedData.nextPage = UgcFeedPage(page.nextPage + 1)

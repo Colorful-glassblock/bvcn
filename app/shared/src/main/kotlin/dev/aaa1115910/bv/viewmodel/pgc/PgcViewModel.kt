@@ -45,11 +45,14 @@ abstract class PgcViewModel(
     var updating by mutableStateOf(false)
     var hasNext by mutableStateOf(true)
     private var cursor = 0
+    private var initialized = false
 
-    init {
-        loadMore()
+    fun ensureLoaded() {
+        if (initialized) return
+        initialized = true
         viewModelScope.launch(Dispatchers.IO) {
             updateCarousel()
+            updateFeed()
         }
     }
 
@@ -57,10 +60,9 @@ abstract class PgcViewModel(
      * 加载更多推荐数据
      */
     fun loadMore() {
-        if (hasNext) {
-            viewModelScope.launch(Dispatchers.IO) {
-                updateFeed()
-            }
+        if (!initialized || !hasNext || updating) return
+        viewModelScope.launch(Dispatchers.IO) {
+            updateFeed()
         }
     }
 
@@ -70,6 +72,7 @@ abstract class PgcViewModel(
     fun reloadAll() {
         logger.fInfo { "Reload all $pgcType data" }
         clearAll()
+        initialized = true
         viewModelScope.launch(Dispatchers.IO) {
             updateCarousel()
             updateFeed()
@@ -100,9 +103,6 @@ abstract class PgcViewModel(
             logger.debug { "carouselItems: $carouselItems" }
         }.onFailure {
             logger.fInfo { "Update $pgcType carousel failed: ${it.stackTraceToString()}" }
-            withContext(Dispatchers.Main) {
-                "加载 $pgcType 轮播图失败: ${it.message}".toast(BVApp.context)
-            }
         }
     }
 

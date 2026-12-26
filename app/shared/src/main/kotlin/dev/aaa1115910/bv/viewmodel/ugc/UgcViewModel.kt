@@ -39,8 +39,11 @@ abstract class UgcViewModel(
     var hasMore by mutableStateOf(true)
     var updating by mutableStateOf(false)
     var showCarousel by mutableStateOf(true)
+    private var initialized = false
 
-    init {
+    fun ensureLoaded() {
+        if (initialized) return
+        initialized = true
         viewModelScope.launch(Dispatchers.IO) {
             initUgcRegionData()
         }
@@ -48,34 +51,42 @@ abstract class UgcViewModel(
 
     private suspend fun initUgcRegionData() {
         loadUgcRegionData()
-        loadMore()
+        if (hasMore) {
+            loadMore()
+        }
     }
 
     suspend fun loadUgcRegionData() {
-        if (!hasMore && updating) return
+        if (updating) return
         updating = true
         logger.fInfo { "load ugc $ugcType region data" }
+        val carouselItemsLoaded = runCatching {
+            ugcRepository.getCarousel(ugcType).items
+        }.onFailure {
+            logger.fInfo { "load $ugcType carousel failed: ${it.stackTraceToString()}" }
+        }.getOrDefault(emptyList())
+        carouselItems.clear()
+        carouselItems.addAll(carouselItemsLoaded)
+        showCarousel = carouselItems.isNotEmpty()
+
         runCatching {
-            val carouselData = ugcRepository.getCarousel(ugcType)
             val data = ugcRepository.getRegionFeedRcmd(ugcType, nextPage)
-            carouselItems.clear()
             ugcItems.clear()
-            carouselItems.addAll(carouselData.items)
             ugcItems.addAll(data.items)
             nextPage = data.nextPage
-            showCarousel = carouselItems.isNotEmpty()
+            hasMore = data.items.isNotEmpty()
         }.onFailure {
             logger.fInfo { "load $ugcType data failed: ${it.stackTraceToString()}" }
             withContext(Dispatchers.Main) {
                 "加载 $ugcType 数据失败: ${it.message}".toast(BVApp.context)
             }
         }
-        hasMore = true
         updating = false
     }
 
     fun reloadAll() {
         logger.fInfo { "reload all $ugcType data" }
+        initialized = true
         viewModelScope.launch(Dispatchers.IO) {
             nextPage = UgcFeedPage()
             hasMore = true
@@ -87,7 +98,7 @@ abstract class UgcViewModel(
     }
 
     suspend fun loadMore() {
-        if (!hasMore && updating) return
+        if (!initialized || !hasMore || updating) return
         updating = true
         runCatching {
             val data = ugcRepository.getRegionFeedRcmd(ugcType, nextPage)
