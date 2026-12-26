@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import dev.aaa1115910.bv.player.entity.DanmakuType
 import dev.aaa1115910.bv.player.entity.LocalVideoPlayerConfigData
 import dev.aaa1115910.bv.player.entity.LocalVideoPlayerDanmakuMasksData
 import dev.aaa1115910.bv.player.entity.LocalVideoPlayerHistoryData
@@ -175,6 +176,15 @@ fun VideoPlayerV3Screen(
                 scope.launch(Dispatchers.Default) {
                     playerViewModel.playQuality(audio = audio)
                     afterChange()
+                }
+            },
+            onDanmakuEnabledChange = { enabled ->
+                Prefs.defaultDanmakuEnabled = enabled
+                playerViewModel.currentDanmakuEnabled = enabled
+                if (enabled && playerViewModel.currentDanmakuTypes.isEmpty()) {
+                    val allTypes = DanmakuType.entries.toList()
+                    Prefs.defaultDanmakuTypes = allTypes
+                    playerViewModel.currentDanmakuTypes.swapList(allTypes)
                 }
             },
             onDanmakuSwitchChange = { enabledDanmakuTypes ->

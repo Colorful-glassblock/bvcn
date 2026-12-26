@@ -4,6 +4,7 @@ import android.content.Context
 import dev.aaa1115910.bv.player.shared.R
 
 enum class VideoPlayerDanmakuMenuItem(private val strRes: Int) {
+    Enable(R.string.video_player_menu_danmaku_enable),
     Switch(R.string.video_player_menu_danmaku_switch),
     Size(R.string.video_player_menu_danmaku_size),
     Opacity(R.string.video_player_menu_danmaku_opacity),

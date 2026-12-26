@@ -45,6 +45,9 @@
     <string name="video_codec_hevc">H.265</string>
     <string name="video_codec_hvc1" tools:ignore="Typos">Dolby Vision (HVC1)</string>
     <string name="video_player_menu_danmaku_area">显示区域</string>
+    <string name="video_player_menu_danmaku_disabled">关闭</string>
+    <string name="video_player_menu_danmaku_enable">弹幕开关</string>
+    <string name="video_player_menu_danmaku_enabled">开启</string>
     <string name="video_player_menu_danmaku_mask">防遮挡</string>
     <string name="video_player_menu_danmaku_opacity">不透明度</string>
     <string name="video_player_menu_danmaku_size">字体缩放</string>
@@ -53,6 +56,8 @@
     <string name="video_player_menu_danmaku_type_bottom">底部弹幕</string>
     <string name="video_player_menu_danmaku_type_cross">滚动弹幕</string>
     <string name="video_player_menu_danmaku_type_top">顶部弹幕</string>
+    <string name="video_player_danmaku_turned_off">弹幕已关闭</string>
+    <string name="video_player_danmaku_turned_on">弹幕已开启</string>
     <string name="video_player_menu_nav_danmaku">弹幕设置</string>
     <string name="video_player_menu_nav_others">其它设置</string>
     <string name="video_player_menu_nav_comment">评论</string>

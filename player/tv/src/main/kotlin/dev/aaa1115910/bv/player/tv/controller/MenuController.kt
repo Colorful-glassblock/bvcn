@@ -30,6 +30,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -51,6 +52,7 @@ import dev.aaa1115910.bv.player.entity.VideoAspectRatio
 import dev.aaa1115910.bv.player.entity.VideoCodec
 import dev.aaa1115910.bv.player.entity.VideoPlayerConfigData
 import dev.aaa1115910.bv.player.entity.VideoPlayerMenuNavItem
+import dev.aaa1115910.bv.player.shared.R
 import dev.aaa1115910.bv.player.tv.controller.playermenu.ClosedCaptionMenuList
 import dev.aaa1115910.bv.player.tv.controller.playermenu.CommentMenuList
 import dev.aaa1115910.bv.player.tv.controller.playermenu.DanmakuMenuList
@@ -59,6 +61,7 @@ import dev.aaa1115910.bv.player.tv.controller.playermenu.OthersMenuList
 import dev.aaa1115910.bv.player.tv.controller.playermenu.PictureMenuList
 import dev.aaa1115910.bv.util.requestFocus
 import dev.aaa1115910.bv.util.swapList
+import dev.aaa1115910.bv.util.toast
 import kotlinx.coroutines.delay
 
 @Composable
@@ -70,6 +73,7 @@ fun MenuController(
     onAspectRatioChange: (VideoAspectRatio) -> Unit,
     onPlaySpeedChange: (Float) -> Unit = {},
     onAudioChange: (Audio) -> Unit,
+    onDanmakuEnabledChange: (Boolean) -> Unit = {},
     onDanmakuSwitchChange: (List<DanmakuType>) -> Unit,
     onDanmakuSizeChange: (Float) -> Unit,
     onDanmakuOpacityChange: (Float) -> Unit,
@@ -110,6 +114,7 @@ fun MenuController(
                 onAspectRatioChange = onAspectRatioChange,
                 onPlaySpeedChange = onPlaySpeedChange,
                 onAudioChange = onAudioChange,
+                onDanmakuEnabledChange = onDanmakuEnabledChange,
                 onDanmakuSwitchChange = onDanmakuSwitchChange,
                 onDanmakuSizeChange = onDanmakuSizeChange,
                 onDanmakuOpacityChange = onDanmakuOpacityChange,
@@ -134,6 +139,7 @@ fun MenuController(
     onAspectRatioChange: (VideoAspectRatio) -> Unit,
     onPlaySpeedChange: (Float) -> Unit,
     onAudioChange: (Audio) -> Unit,
+    onDanmakuEnabledChange: (Boolean) -> Unit = {},
     onDanmakuSwitchChange: (List<DanmakuType>) -> Unit,
     onDanmakuSizeChange: (Float) -> Unit,
     onDanmakuOpacityChange: (Float) -> Unit,
@@ -150,6 +156,11 @@ fun MenuController(
 ) {
     var selectedNavItem by remember { mutableStateOf(VideoPlayerMenuNavItem.Picture) }
     var focusState by remember { mutableStateOf(MenuFocusState.MenuNav) }
+    val context = LocalContext.current
+    val videoPlayerConfigData = LocalVideoPlayerConfigData.current
+    val effectiveDanmakuEnabled =
+        videoPlayerConfigData.currentDanmakuEnabled &&
+            videoPlayerConfigData.currentDanmakuEnabledList.isNotEmpty()
 
     Surface(
         modifier = modifier
@@ -174,6 +185,7 @@ fun MenuController(
                     onPlaySpeedChange = onPlaySpeedChange,
                     onAspectRatioChange = onAspectRatioChange,
                     onAudioChange = onAudioChange,
+                    onDanmakuEnabledChange = onDanmakuEnabledChange,
                     onDanmakuSwitchChange = onDanmakuSwitchChange,
                     onDanmakuSizeChange = onDanmakuSizeChange,
                     onDanmakuOpacityChange = onDanmakuOpacityChange,
@@ -201,7 +213,17 @@ fun MenuController(
                         },
                     selectedMenu = selectedNavItem,
                     onSelectedChanged = { selectedNavItem = it },
-                    isFocusing = focusState == MenuFocusState.MenuNav
+                    isFocusing = focusState == MenuFocusState.MenuNav,
+                    danmakuEnabled = effectiveDanmakuEnabled,
+                    onToggleDanmaku = {
+                        val nextEnabled = !effectiveDanmakuEnabled
+                        onDanmakuEnabledChange(nextEnabled)
+                        (if (nextEnabled) {
+                            R.string.video_player_danmaku_turned_on
+                        } else {
+                            R.string.video_player_danmaku_turned_off
+                        }).toast(context)
+                    }
                 )
             }
         }
@@ -217,6 +239,7 @@ private fun MenuList(
     onAspectRatioChange: (VideoAspectRatio) -> Unit,
     onPlaySpeedChange: (Float) -> Unit,
     onAudioChange: (Audio) -> Unit,
+    onDanmakuEnabledChange: (Boolean) -> Unit = {},
     onDanmakuSwitchChange: (List<DanmakuType>) -> Unit,
     onDanmakuSizeChange: (Float) -> Unit,
     onDanmakuOpacityChange: (Float) -> Unit,
@@ -250,6 +273,7 @@ private fun MenuList(
 
             VideoPlayerMenuNavItem.Danmaku -> {
                 DanmakuMenuList(
+                    onDanmakuEnabledChange = onDanmakuEnabledChange,
                     onDanmakuSwitchChange = onDanmakuSwitchChange,
                     onDanmakuSizeChange = onDanmakuSizeChange,
                     onDanmakuOpacityChange = onDanmakuOpacityChange,
@@ -300,6 +324,7 @@ fun MenuControllerPreview() {
     var currentPlaySpeed by remember { mutableFloatStateOf(1f) }
     var currentAudio by remember { mutableStateOf(Audio.A192K) }
 
+    var currentDanmakuEnabled by remember { mutableStateOf(true) }
     val currentDanmakuSwitch = remember { mutableStateListOf<DanmakuType>() }
     var currentDanmakuSize by remember { mutableFloatStateOf(1f) }
     var currentDanmakuOpacity by remember { mutableFloatStateOf(1f) }
@@ -378,6 +403,7 @@ fun MenuControllerPreview() {
                         currentVideoSpeed = currentPlaySpeed,
                         currentAudio = currentAudio,
 
+                        currentDanmakuEnabled = currentDanmakuEnabled,
                         currentDanmakuEnabledList = currentDanmakuSwitch,
                         currentDanmakuScale = currentDanmakuSize,
                         currentDanmakuOpacity = currentDanmakuOpacity,
@@ -402,6 +428,7 @@ fun MenuControllerPreview() {
                         onAspectRatioChange = { currentVideoAspectRatio = it },
                         onPlaySpeedChange = { currentPlaySpeed = it },
                         onAudioChange = { currentAudio = it },
+                        onDanmakuEnabledChange = { currentDanmakuEnabled = it },
                         onDanmakuSwitchChange = {
                             val a = currentDanmakuSwitch.toList()
                             currentDanmakuSwitch.swapList(it)

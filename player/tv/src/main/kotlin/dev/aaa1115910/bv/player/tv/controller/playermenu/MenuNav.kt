@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CommentsDisabled
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -21,7 +23,9 @@ fun MenuNavList(
     modifier: Modifier = Modifier,
     selectedMenu: VideoPlayerMenuNavItem,
     onSelectedChanged: (VideoPlayerMenuNavItem) -> Unit,
-    isFocusing: Boolean
+    isFocusing: Boolean,
+    danmakuEnabled: Boolean = true,
+    onToggleDanmaku: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val focusRequester = remember { FocusRequester() }
@@ -33,14 +37,23 @@ fun MenuNavList(
         contentPadding = PaddingValues(16.dp)
     ) {
         itemsIndexed(VideoPlayerMenuNavItem.entries) { index, item ->
+            val icon = if (item == VideoPlayerMenuNavItem.Danmaku && !danmakuEnabled) {
+                Icons.Outlined.CommentsDisabled
+            } else {
+                item.icon
+            }
             MenuListItem(
                 modifier = Modifier
                     .ifElse(index == 0, Modifier.focusRequester(focusRequester)),
                 text = item.getDisplayName(context),
-                icon = item.icon,
+                icon = icon,
                 expanded = isFocusing,
                 selected = selectedMenu == item,
-                onClick = {},
+                onClick = {
+                    if (item == VideoPlayerMenuNavItem.Danmaku) {
+                        onToggleDanmaku()
+                    }
+                },
                 onFocus = { onSelectedChanged(item) },
             )
         }
