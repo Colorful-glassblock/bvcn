@@ -25,10 +25,12 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.aaa1115910.bv.player.entity.DanmakuType
 import dev.aaa1115910.bv.player.entity.LocalVideoPlayerConfigData
 import dev.aaa1115910.bv.player.entity.VideoPlayerDanmakuMenuItem
+import dev.aaa1115910.bv.player.shared.R
 import dev.aaa1115910.bv.player.tv.controller.LocalMenuFocusStateData
 import dev.aaa1115910.bv.player.tv.controller.MenuFocusState
 import dev.aaa1115910.bv.player.tv.controller.playermenu.component.CheckBoxMenuList
@@ -41,6 +43,7 @@ import java.text.NumberFormat
 @Composable
 fun DanmakuMenuList(
     modifier: Modifier = Modifier,
+    onDanmakuEnabledChange: (Boolean) -> Unit = {},
     onDanmakuSwitchChange: (List<DanmakuType>) -> Unit,
     onDanmakuSizeChange: (Float) -> Unit,
     onDanmakuOpacityChange: (Float) -> Unit,
@@ -53,7 +56,10 @@ fun DanmakuMenuList(
     val focusState = LocalMenuFocusStateData.current
     val parentMenuFocusRequester = remember { FocusRequester() }
     val parentMenuPositionFocusRequester = remember { FocusRequester() }
-    var selectedDanmakuMenuItem by remember { mutableStateOf(VideoPlayerDanmakuMenuItem.Switch) }
+    var selectedDanmakuMenuItem by remember { mutableStateOf(VideoPlayerDanmakuMenuItem.Enable) }
+    val effectiveDanmakuEnabled =
+        videoPlayerConfigData.currentDanmakuEnabled &&
+            videoPlayerConfigData.currentDanmakuEnabledList.isNotEmpty()
 
     Row(
         modifier = modifier.fillMaxHeight(),
@@ -64,6 +70,20 @@ fun DanmakuMenuList(
             .padding(horizontal = 8.dp)
         AnimatedVisibility(visible = focusState.focusState != MenuFocusState.MenuNav) {
             when (selectedDanmakuMenuItem) {
+                VideoPlayerDanmakuMenuItem.Enable -> RadioMenuList(
+                    modifier = menuItemsModifier,
+                    items = listOf(
+                        stringResource(R.string.video_player_menu_danmaku_disabled),
+                        stringResource(R.string.video_player_menu_danmaku_enabled)
+                    ),
+                    selected = if (effectiveDanmakuEnabled) 1 else 0,
+                    onSelectedChanged = { onDanmakuEnabledChange(it == 1) },
+                    onFocusBackToParent = {
+                        onFocusStateChange(MenuFocusState.Menu)
+                        parentMenuFocusRequester.requestFocus()
+                    }
+                )
+
                 VideoPlayerDanmakuMenuItem.Switch -> CheckBoxMenuList(
                     modifier = menuItemsModifier,
                     items = DanmakuType.entries.map { it.getDisplayName(context) },
@@ -73,18 +93,18 @@ fun DanmakuMenuList(
                             .map { index -> DanmakuType.entries[index] }
                             .toMutableList()
 
-                        if (
+                        val resultTypes = if (
                             newEnabledDanmakuList.contains(DanmakuType.All) &&
                             !videoPlayerConfigData.currentDanmakuEnabledList.contains(DanmakuType.All)
                         ) {
                             // 勾选了全部
-                            onDanmakuSwitchChange(DanmakuType.entries)
+                            DanmakuType.entries
                         } else if (
                             videoPlayerConfigData.currentDanmakuEnabledList.contains(DanmakuType.All) &&
                             !newEnabledDanmakuList.contains(DanmakuType.All)
                         ) {
                             // 取消了全部
-                            onDanmakuSwitchChange(listOf())
+                            listOf()
                         } else if (
                             videoPlayerConfigData.currentDanmakuEnabledList.contains(DanmakuType.All) &&
                             newEnabledDanmakuList.contains(DanmakuType.All) &&
@@ -92,15 +112,21 @@ fun DanmakuMenuList(
                         ) {
                             // 在勾选全部时，取消某一项
                             newEnabledDanmakuList.remove(DanmakuType.All)
-                            onDanmakuSwitchChange(newEnabledDanmakuList)
+                            newEnabledDanmakuList
                         } else if (
                             !videoPlayerConfigData.currentDanmakuEnabledList.contains(DanmakuType.All) &&
                             newEnabledDanmakuList.size == DanmakuType.entries.size - 1
                         ) {
                             // 在勾选了全部之外的所有项时，勾选全部项
-                            onDanmakuSwitchChange(DanmakuType.entries)
+                            DanmakuType.entries
                         } else {
-                            onDanmakuSwitchChange(newEnabledDanmakuList)
+                            newEnabledDanmakuList
+                        }
+                        onDanmakuSwitchChange(resultTypes)
+                        if (resultTypes.isEmpty()) {
+                            onDanmakuEnabledChange(false)
+                        } else if (!videoPlayerConfigData.currentDanmakuEnabled) {
+                            onDanmakuEnabledChange(true)
                         }
                     },
                     onFocusBackToParent = {
@@ -189,7 +215,11 @@ fun DanmakuMenuList(
                         ),
                     text = item.getDisplayName(context),
                     selected = selectedDanmakuMenuItem == item,
-                    onClick = {},
+                    onClick = {
+                        if (item == VideoPlayerDanmakuMenuItem.Enable) {
+                            onDanmakuEnabledChange(!effectiveDanmakuEnabled)
+                        }
+                    },
                     onFocus = { selectedDanmakuMenuItem = item },
                 )
             }

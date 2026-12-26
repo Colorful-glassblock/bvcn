@@ -93,6 +93,7 @@ fun BvPlayer(
     onAspectRatioChange: (VideoAspectRatio) -> Unit,
     onPlaySpeedChange: (Float) -> Unit,
     onAudioChange: (Audio, afterChange: suspend () -> Unit) -> Unit,
+    onDanmakuEnabledChange: (Boolean) -> Unit = {},
     onDanmakuSwitchChange: (List<DanmakuType>) -> Unit,
     onDanmakuSizeChange: (Float) -> Unit,
     onDanmakuOpacityChange: (Float) -> Unit,
@@ -133,6 +134,9 @@ fun BvPlayer(
 
     val typeFilter by remember { mutableStateOf(TypeFilter()) }
     var danmakuConfig by remember { mutableStateOf(DanmakuConfig()) }
+    val effectiveDanmakuEnabled =
+        videoPlayerConfigData.currentDanmakuEnabled &&
+            videoPlayerConfigData.currentDanmakuEnabledList.isNotEmpty()
 
     var duration by remember { mutableLongStateOf(0L) }
     var bufferedPercentage by remember { mutableStateOf(0) }
@@ -179,12 +183,13 @@ fun BvPlayer(
         }
     }
 
-    val initDanmakuConfig: () -> Unit = {
-        val danmakuTypes = videoPlayerConfigData.currentDanmakuEnabledList
-        if (!danmakuTypes.contains(DanmakuType.All)) {
+    val updateEnabledDanmakuTypeFilter: (Boolean, List<DanmakuType>) -> Unit = { enabled, danmakuTypes ->
+        typeFilter.clear()
+        val effectiveTypes = if (enabled) danmakuTypes else emptyList()
+        if (!effectiveTypes.contains(DanmakuType.All)) {
             val types = DanmakuType.entries.toMutableList()
             types.remove(DanmakuType.All)
-            types.removeAll(danmakuTypes)
+            types.removeAll(effectiveTypes)
             val filterTypes = types.mapNotNull {
                 when (it) {
                     DanmakuType.Rolling -> DanmakuItemData.DANMAKU_MODE_ROLLING
@@ -195,6 +200,13 @@ fun BvPlayer(
             }
             filterTypes.forEach { typeFilter.addFilterItem(it) }
         }
+    }
+
+    val initDanmakuConfig: () -> Unit = {
+        updateEnabledDanmakuTypeFilter(
+            effectiveDanmakuEnabled,
+            videoPlayerConfigData.currentDanmakuEnabledList
+        )
         danmakuConfig = danmakuConfig.copy(
             retainerPolicy = RETAINER_BILIBILI,
             textSizeScale = videoPlayerConfigData.currentDanmakuScale,
@@ -205,23 +217,8 @@ fun BvPlayer(
         mDanmakuPlayer?.updateConfig(danmakuConfig)
     }
 
-    val updateDanmakuConfigTypeFilter: () -> Unit = {
-        val danmakuTypes = videoPlayerConfigData.currentDanmakuEnabledList
-        typeFilter.clear()
-        if (!danmakuTypes.contains(DanmakuType.All)) {
-            val types = DanmakuType.entries.toMutableList()
-            types.remove(DanmakuType.All)
-            types.removeAll(danmakuTypes)
-            val filterTypes = types.mapNotNull {
-                when (it) {
-                    DanmakuType.Rolling -> DanmakuItemData.DANMAKU_MODE_ROLLING
-                    DanmakuType.Top -> DanmakuItemData.DANMAKU_MODE_CENTER_TOP
-                    DanmakuType.Bottom -> DanmakuItemData.DANMAKU_MODE_CENTER_BOTTOM
-                    else -> null
-                }
-            }
-            filterTypes.forEach { typeFilter.addFilterItem(it) }
-        }
+    val updateDanmakuConfigTypeFilter: (Boolean, List<DanmakuType>) -> Unit = { enabled, danmakuTypes ->
+        updateEnabledDanmakuTypeFilter(enabled, danmakuTypes)
         logger.info { "Update danmaku type filters: ${typeFilter.filterSet}" }
         danmakuConfig.updateFilter()
         mDanmakuPlayer?.updateConfig(danmakuConfig)
@@ -354,6 +351,19 @@ fun BvPlayer(
     LaunchedEffect(danmakuPlayer) {
         logger.debug { "update mDanmakuPlayer" }
         mDanmakuPlayer = danmakuPlayer
+    }
+
+    LaunchedEffect(
+        effectiveDanmakuEnabled,
+        videoPlayerConfigData.currentDanmakuEnabledList.toList(),
+        mDanmakuPlayer
+    ) {
+        if (mDanmakuPlayer != null) {
+            updateDanmakuConfigTypeFilter(
+                effectiveDanmakuEnabled,
+                videoPlayerConfigData.currentDanmakuEnabledList
+            )
+        }
     }
 
     LaunchedEffect(videoPlayerLoadStateData.loadState) {
@@ -617,10 +627,23 @@ fun BvPlayer(
                     }
                 }
             },
+            onDanmakuEnabledChange = { enabled ->
+                logger.info { "On danmaku enabled change: $enabled" }
+                onDanmakuEnabledChange(enabled)
+                val nextTypes = if (enabled && videoPlayerConfigData.currentDanmakuEnabledList.isEmpty()) {
+                    DanmakuType.entries
+                } else {
+                    videoPlayerConfigData.currentDanmakuEnabledList
+                }
+                updateDanmakuConfigTypeFilter(enabled && nextTypes.isNotEmpty(), nextTypes)
+            },
             onDanmakuSwitchChange = { enabledDanmakuTypes ->
                 logger.info { "On enabled danmaku type change: $enabledDanmakuTypes" }
                 onDanmakuSwitchChange(enabledDanmakuTypes)
-                updateDanmakuConfigTypeFilter()
+                updateDanmakuConfigTypeFilter(
+                    videoPlayerConfigData.currentDanmakuEnabled && enabledDanmakuTypes.isNotEmpty(),
+                    enabledDanmakuTypes
+                )
             },
             onDanmakuSizeChange = { scale ->
                 logger.info { "On danmaku scale change: $scale" }
@@ -682,7 +705,7 @@ fun BvPlayer(
                     .fillMaxWidth()
                     .fillMaxHeight(videoPlayerConfigData.currentDanmakuArea)
                     .fillMaxHeight()
-                    .alpha(videoPlayerConfigData.currentDanmakuOpacity)
+                    .alpha(if (effectiveDanmakuEnabled) videoPlayerConfigData.currentDanmakuOpacity else 0f)
                     .ifElse(
                         { videoPlayerConfigData.currentDanmakuMask },
                         Modifier.danmakuMask(currentDanmakuMaskFrame)
